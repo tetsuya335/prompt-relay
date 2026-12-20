@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f1218" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Prompt Relay — 1タップでGeminiへ</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --surface: #1a202c;
+      --surface-2: #242c3c;
+      --border: #334155;
+      --text: #eef2f8;
+      --sub: #94a3b8;
+      --accent: #38bdf8;
+      --gold: #ffd250;
+      --primary-from: #2563eb;
+      --primary-to: #7c3aed;
+      --green: #16a34a;
+      --danger: #dc2626;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --sub: #64748b;
+      --accent: #0284c7;
+      --gold: #b45309;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.55;
+    }
+
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 14px 40px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: 0.02em;
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 11px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .meta {
+      font-size: 0.78rem;
+      color: var(--sub);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 210px;
+      resize: vertical;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 1rem;
+      line-height: 1.6;
+      font-family: inherit;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      width: 100%;
+      margin-top: 14px;
+      padding: 16px 18px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, var(--primary-from), var(--primary-to));
+      color: #ffffff;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+    }
+
+    .sub-actions {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn-sub {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 8px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .btn-sub:active {
+      opacity: 0.8;
+    }
+
+    .privacy-note {
+      margin-top: 10px;
+      font-size: 0.74rem;
+      color: var(--sub);
+      text-align: center;
+    }
+
+    .empty-banner {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+
+    /* 履歴セクション */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .history-body {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .history-time {
+      font-size: 0.72rem;
+      color: var(--sub);
+      margin-bottom: 3px;
+    }
+
+    .history-preview {
+      font-size: 0.86rem;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-del {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--sub);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-text-danger {
+      background: transparent;
+      border: none;
+      color: var(--sub);
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+
+    /* テストURL作成アコーディオン */
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--sub);
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .url-output {
+      margin-top: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      word-break: break-all;
+      color: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(20px);
+      background: #16a34a;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 0.9rem;
+      padding: 11px 18px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span>🎰 Prompt Relay</span>
+        <span class="badge">OFFLINE SAFE</span>
+      </div>
+      <button class="icon-btn" id="btnTheme" type="button">☀ ライト</button>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <div class="card-title" id="statusLabel">📩 受け取ったプロンプト</div>
+        <div class="meta" id="charCount">0 文字</div>
+      </div>
+
+      <div class="empty-banner" id="emptyBanner" style="display:none;">
+        QRコードから開くと、ここにプロンプトが自動表示されます。<br />
+        下の欄に文字を入力して動作確認やテストURL生成もできます。
+      </div>
+
+      <textarea id="promptInput" placeholder="ここにプロンプトが表示されます（そのまま追記・編集もできます）"></textarea>
+
+      <button class="btn-primary" id="btnCopyAndGemini" type="button">
+        <span>✨ コピーして Gemini を開く</span>
+      </button>
+
+      <div class="sub-actions">
+        <button class="btn-sub" id="btnCopyOnly" type="button">📋 コピー</button>
+        <a class="btn-sub" id="btnGeminiOnly" href="https://gemini.google.com/app" target="_blank" rel="noopener">🚀 Geminiのみ</a>
+        <button class="btn-sub" id="btnShare" type="button">📤 共有</button>
+      </div>
+
+      <div class="privacy-note">
+        ※ URLの <code>#p=</code> 以降はスマホ内だけで復元され、サーバーには一切送信されません。
+      </div>
+    </section>
+
+    <section class="card" id="historySection">
+      <div class="card-head">
+        <div class="card-title">🕒 最近の履歴（端末内保存）</div>
+        <button class="btn-text-danger" id="btnClearHistory" type="button">履歴を全消去</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <details id="debugDetails">
+      <summary>🔧 テスト用：現在のテキストから中継URLを作成</summary>
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button class="btn-sub" id="btnGenUrl" type="button" style="flex:1;">URLを生成</button>
+        <button class="btn-sub" id="btnCopyUrl" type="button" style="flex:1;">生成URLをコピー</button>
+      </div>
+      <div class="url-output" id="urlOutput">（ここに #p=... 付きURLが表示されます）</div>
+    </details>
+  </div>
+
+  <div class="toast" id="toast">コピーしました！</div>
+
+  <script>
+    (function () {
+      const STORAGE_HISTORY_KEY = "prompt_relay_history_v1";
+      const STORAGE_THEME_KEY = "prompt_relay_theme_v1";
+      const MAX_HISTORY = 30;
+      const GEMINI_URL = "https://gemini.google.com/app";
+
+      const promptInput = document.getElementById("promptInput");
+      const charCount = document.getElementById("charCount");
+      const statusLabel = document.getElementById("statusLabel");
+      const emptyBanner = document.getElementById("emptyBanner");
+      const historyList = document.getElementById("historyList");
+      const btnTheme = document.getElementById("btnTheme");
+      const btnCopyAndGemini = document.getElementById("btnCopyAndGemini");
+      const btnCopyOnly = document.getElementById("btnCopyOnly");
+      const btnShare = document.getElementById("btnShare");
+      const btnClearHistory = document.getElementById("btnClearHistory");
+      const btnGenUrl = document.getElementById("btnGenUrl");
+      const btnCopyUrl = document.getElementById("btnCopyUrl");
+      const urlOutput = document.getElementById("urlOutput");
+      const toastEl = document.getElementById("toast");
+
+      let toastTimer = null;
+
+      function showToast(msg, bgColor) {
+        toastEl.textContent = msg;
+        toastEl.style.background = bgColor || "#16a34a";
+        toastEl.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      // UTF-8 Base64URL エンコード / デコード（C#・C++・Python共通仕様）
+      function encodeBase64Url(str) {
+        const bytes = new TextEncoder().encode(str);
+        let binary = "";
+        for (let i = 0; i < bytes.length; i++) {
+          binary += String.fromCharCode(bytes[i]);
+        }
+        return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function decodeBase64Url(b64url) {
+        let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4 !== 0) b64 += "=";
+        const binary = atob(b64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new TextDecoder("utf-8").decode(bytes);
+      }
+
+      function extractPromptFromLocation() {
+        // 1. フラグメント (#p=... または #t=...) を最優先（サーバー非送信）
+        const rawHash = window.location.hash ? window.location.hash.slice(1) : "";
+        if (rawHash) {
+          const hashParams = new URLSearchParams(rawHash);
+          if (hashParams.has("p")) {
+            return decodeBase64Url(hashParams.get("p") || "");
+          }
+          if (hashParams.has("t")) {
+            return hashParams.get("t") || "";
+          }
+        }
+
+        // 2. フォールバック：クエリパラメータ (?p=... または ?t=...)
+        const searchParams = new URLSearchParams(window.location.search);
+        if (searchParams.has("p")) {
+          return decodeBase64Url(searchParams.get("p") || "");
+        }
+        if (searchParams.has("t")) {
+          return searchParams.get("t") || "";
+        }
+
+        return "";
+      }
+
+      function updateCharCount() {
+        charCount.textContent = `${promptInput.value.length} 文字`;
+      }
+
+      // iOS / Android 両対応の確実コピー
+      async function copyTextSafe(text) {
+        if (!text) return false;
+
+        // 1. まず Clipboard API を試す
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {
+            // フォールバックへ
+          }
+        }
+
+        // 2. フォールバック（execCommand）
+        try {
+          const tmp = document.createElement("textarea");
+          tmp.value = text;
+          tmp.setAttribute("readonly", "");
+          tmp.style.position = "fixed";
+          tmp.style.top = "-9999px";
+          tmp.style.left = "-9999px";
+          document.body.appendChild(tmp);
+          tmp.focus();
+          tmp.select();
+          tmp.setSelectionRange(0, text.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(tmp);
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      // 履歴管理
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return Array.isArray(arr) ? arr : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function saveHistory(items) {
+        try {
+          localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY)));
+        } catch (_) {}
+      }
+
+      function addHistory(text) {
+        const trimmed = (text || "").trim();
+        if (!trimmed) return;
+        let items = loadHistory();
+        // 直前と同一なら時刻だけ更新
+        items = items.filter((item) => item.text !== trimmed);
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, "0");
+        const timeStr = `${now.getMonth() + 1}/${now.getDate()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        items.unshift({ text: trimmed, time: timeStr });
+        saveHistory(items);
+        renderHistory();
+      }
+
+      function renderHistory() {
+        const items = loadHistory();
+        historyList.innerHTML = "";
+        if (items.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "meta";
+          empty.textContent = "まだ履歴はありません。QRから読み取ると自動で記録されます。";
+          historyList.appendChild(empty);
+          return;
+        }
+
+        items.forEach((item, idx) => {
+          const row = document.createElement("div");
+          row.className = "history-item";
+
+          const body = document.createElement("div");
+          body.className = "history-body";
+
+          const time = document.createElement("div");
+          time.className = "history-time";
+          time.textContent = item.time;
+
+          const preview = document.createElement("div");
+          preview.className = "history-preview";
+          preview.textContent = item.text.replace(/\s+/g, " ");
+
+          body.appendChild(time);
+          body.appendChild(preview);
+
+          body.addEventListener("click", () => {
+            promptInput.value = item.text;
+            updateCharCount();
+            statusLabel.textContent = "🕒 履歴から読み込みました";
+            emptyBanner.style.display = "none";
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            showToast("履歴を読み込みました", "#0284c7");
+          });
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-del";
+          delBtn.textContent = "削除";
+          delBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const next = loadHistory();
+            next.splice(idx, 1);
+            saveHistory(next);
+            renderHistory();
+          });
+
+          row.appendChild(body);
+          row.appendChild(delBtn);
+          historyList.appendChild(row);
+        });
+      }
+
+      // テーマ管理
+      function applyTheme(theme) {
+        const isLight = theme === "light";
+        document.body.classList.toggle("light", isLight);
+        btnTheme.textContent = isLight ? "🌙 ダーク" : "☀ ライト";
+        const metaTheme = document.querySelector('meta[name="theme-color"]');
+        if (metaTheme) metaTheme.setAttribute("content", isLight ? "#f1f5f9" : "#0f1218");
+      }
+
+      function initTheme() {
+        const saved = localStorage.getItem(STORAGE_THEME_KEY);
+        applyTheme(saved || "dark");
+      }
+
+      btnTheme.addEventListener("click", () => {
+        const next = document.body.classList.contains("light") ? "dark" : "light";
+        localStorage.setItem(STORAGE_THEME_KEY, next);
+        applyTheme(next);
+      });
+
+      // メイン：コピーして Gemini を開く
+      btnCopyAndGemini.addEventListener("click", async () => {
+        const text = promptInput.value.trim();
+        if (!text) {
+          showToast("プロンプトが空です", "#dc2626");
+          return;
+        }
+        addHistory(text);
+        const copied = await copyTextSafe(text);
+        if (copied) {
+          showToast("✅ コピー完了！Geminiを開きます…");
+        } else {
+          showToast("⚠ 自動コピー不可：手動コピーしてください", "#d97706");
+        }
+        // iOS Safari でもブロックされにくい同一タブ遷移（戻るで復帰可能）
+        setTimeout(() => {
+          window.location.href = GEMINI_URL;
+        }, 280);
+      });
+
+      // サブ：コピーのみ
+      btnCopyOnly.addEventListener("click", async () => {
+        const text = promptInput.value.trim();
+        if (!text) {
+          showToast("プロンプトが空です", "#dc2626");
+          return;
+        }
+        addHistory(text);
+        const copied = await copyTextSafe(text);
+        showToast(copied ? "✅ クリップボードにコピーしました" : "⚠ コピーに失敗しました", copied ? "#16a34a" : "#dc2626");
+      });
+
+      // サブ：共有（Web Share API）
+      btnShare.addEventListener("click", async () => {
+        const text = promptInput.value.trim();
+        if (!text) {
+          showToast("プロンプトが空です", "#dc2626");
+          return;
+        }
+        if (navigator.share) {
+          try {
+            await navigator.share({ title: "プロンプト", text });
+            addHistory(text);
+            return;
+          } catch (_) {
+            return;
+          }
+        }
+        const copied = await copyTextSafe(text);
+        showToast(copied ? "共有非対応のためコピーしました" : "コピーに失敗しました", "#0284c7");
+      });
+
+      btnClearHistory.addEventListener("click", () => {
+        if (confirm("端末内の履歴をすべて削除しますか？")) {
+          saveHistory([]);
+          renderHistory();
+          showToast("履歴を削除しました", "#64748b");
+        }
+      });
+
+      function buildTestUrl() {
+        const text = promptInput.value.trim();
+        if (!text) return "";
+        const base = window.location.origin + window.location.pathname;
+        return `${base}#p=${encodeBase64Url(text)}`;
+      }
+
+      btnGenUrl.addEventListener("click", () => {
+        const url = buildTestUrl();
+        if (!url) {
+          showToast("テキストを入力してください", "#dc2626");
+          return;
+        }
+        urlOutput.textContent = `${url}\n（長さ: ${url.length} 文字）`;
+      });
+
+      btnCopyUrl.addEventListener("click", async () => {
+        const url = buildTestUrl();
+        if (!url) {
+          showToast("テキストを入力してください", "#dc2626");
+          return;
+        }
+        urlOutput.textContent = `${url}\n（長さ: ${url.length} 文字）`;
+        const ok = await copyTextSafe(url);
+        showToast(ok ? "生成URLをコピーしました" : "コピーに失敗しました");
+      });
+
+      promptInput.addEventListener("input", updateCharCount);
+
+      function loadFromCurrentUrl() {
+        try {
+          const decoded = extractPromptFromLocation();
+          if (decoded) {
+            promptInput.value = decoded;
+            statusLabel.textContent = "🎰 スロット／エディタから受信";
+            emptyBanner.style.display = "none";
+            addHistory(decoded);
+          } else {
+            emptyBanner.style.display = "block";
+            statusLabel.textContent = "📝 プロンプト入力・テストモード";
+          }
+        } catch (err) {
+          emptyBanner.style.display = "block";
+          statusLabel.textContent = "⚠ データの復元に失敗しました";
+          console.error(err);
+        }
+        updateCharCount();
+      }
+
+      window.addEventListener("hashchange", loadFromCurrentUrl);
+
+      initTheme();
+      renderHistory();
+      loadFromCurrentUrl();
+    })();
+  </script>
+</body>
+</html>
